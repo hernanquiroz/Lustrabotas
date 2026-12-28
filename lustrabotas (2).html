@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los lustrabotas · Escena 3D VR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="lustrabotas.glb" as="fetch" crossorigin>
+<script src="aframe.min.js"></script>
+<script>if(typeof AFRAME==="undefined"){document.write('<script src="https://cdn.jsdelivr.net/npm/aframe@1.6.0/dist/aframe.min.js"><\/script>');}</script>
+<style>
+  html,body{margin:0;height:100%;background:#0b1530;font-family:system-ui,sans-serif}
+  #credito{position:fixed;left:0;right:0;bottom:6px;text-align:center;color:#fff;font-size:12px;z-index:5;pointer-events:none;text-shadow:0 0 4px #000}
+  #ayuda{position:fixed;top:10px;left:10px;z-index:6;max-width:280px;background:rgba(11,21,48,.8);color:#fff;border:1px solid #e8c872;border-radius:10px;padding:8px 12px;font-size:13px}
+  #ayuda b{color:#e8c872}
+</style>
+</head>
+<body>
+<div id="ayuda"><b>Los lustrabotas</b> <small style="opacity:.6">v3</small><br>W A S D + mouse para caminar. Clic en el suelo para teletransportarte. Con gafas VR pulsa el ícono de gafas (abajo a la derecha) y usa el gatillo.</div>
+<div id="estado" style="position:fixed;top:50%;left:0;right:0;text-align:center;color:#fff;font-size:16px;z-index:7;text-shadow:0 0 6px #000;padding:0 16px">Cargando modelo 3D…</div>
+<div id="credito">Diseño Vibe Coding por Ing. Hernán Quiroz</div>
+
+<a-scene renderer="antialias: true; colorManagement: true; physicallyCorrectLights: false" vr-mode-ui="enabled: true" id="escena">
+  
+
+  <a-sky color="#87b8e8"></a-sky>
+  <a-entity light="type: hemisphere; color: #ffffff; groundColor: #8a96a8; intensity: 0.5"></a-entity>
+  <a-entity light="type: directional; color: #fff1dc; intensity: 0.6" position="-6 12 14"></a-entity>
+
+  <!-- Escena 3D (el GLB). Cambia position/scale para incrustarlo donde quieras -->
+  <a-entity id="ciudad" class="clickable" position="0 0 0" scale="1 1 1" teleport-suelo></a-entity>
+
+  <a-entity id="rig" position="0 0 8">
+    <a-entity camera look-controls wasd-controls="acceleration: 45" position="0 1.6 0">
+      <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable"></a-entity>
+    </a-entity>
+    <a-entity laser-controls="hand: left"  raycaster="objects: .clickable; far: 80"></a-entity>
+    <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 80"></a-entity>
+  </a-entity>
+</a-scene>
+
+<script>
+const est=document.getElementById('estado');
+(function(){
+  let gl=null; try{gl=document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl');}catch(e){}
+  if(!gl) est.innerHTML='Tu navegador no tiene WebGL activo.<br>En Chrome: Configuración → Sistema → activa "Usar aceleración de hardware" y reinicia.';
+  window.addEventListener('error',e=>{ if(!/ResizeObserver/.test(e.message)) est.innerHTML='Error: '+e.message; });
+  setTimeout(()=>{ if(typeof AFRAME==="undefined") est.innerHTML='No se pudo cargar A-Frame.<br>Sube <b>aframe.min.js</b> al repositorio, junto a este archivo.'; },6000);
+})();
+const ciudad=document.getElementById('ciudad');
+const escena=document.getElementById('escena');
+ciudad.addEventListener('model-loaded',()=>{est.style.display='none';});
+ciudad.addEventListener('model-error',e=>{est.innerHTML='El modelo se descargó pero no se pudo mostrar en este dispositivo.';});
+
+async function cargar(){
+  try{
+    const r=await fetch('lustrabotas.glb');
+    if(!r.ok){est.innerHTML='No se encontró <b>lustrabotas.glb</b> (error '+r.status+').<br>Súbelo a la misma carpeta que este HTML, con ese nombre exacto en minúsculas.';return;}
+    const total=+r.headers.get('content-length')||0, rd=r.body.getReader(), partes=[]; let n=0;
+    for(;;){
+      const {done,value}=await rd.read(); if(done)break;
+      partes.push(value); n+=value.length;
+      est.textContent='Descargando modelo 3D… '+(total?Math.round(n/total*100)+'%':(n/1e6).toFixed(1)+' MB');
+    }
+    est.textContent='Construyendo escena…';
+    const url=URL.createObjectURL(new Blob(partes,{type:'model/gltf-binary'}));
+    ciudad.setAttribute('gltf-model',url);
+  }catch(err){est.innerHTML='Error al cargar el modelo: '+err.message;}
+}
+if(escena.hasLoaded) cargar(); else escena.addEventListener('loaded',cargar);
+AFRAME.registerComponent('teleport-suelo',{
+  init(){
+    this.el.addEventListener('click',e=>{
+      const p=e.detail.intersection&&e.detail.intersection.point;
+      if(!p||p.y>0.6)return;                       // solo suelo, no paredes
+      document.getElementById('rig').object3D.position.set(p.x,0,p.z);
+    });
+  }
+});
+</script>
+</body>
+</html>
