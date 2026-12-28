@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -14,19 +15,18 @@
 </head>
 <body>
 <div id="ayuda"><b>Los lustrabotas</b><br>W A S D + mouse para caminar. Clic en el suelo para teletransportarte. Con gafas VR pulsa el ícono de gafas (abajo a la derecha) y usa el gatillo.</div>
+<div id="estado" style="position:fixed;top:50%;left:0;right:0;text-align:center;color:#fff;font-size:16px;z-index:7;text-shadow:0 0 6px #000;padding:0 16px">Cargando modelo 3D…</div>
 <div id="credito">Diseño Vibe Coding por Ing. Hernán Quiroz</div>
 
 <a-scene renderer="antialias: true; colorManagement: true; physicallyCorrectLights: false" vr-mode-ui="enabled: true" id="escena">
-  <a-assets>
-    <a-asset-item id="modelo" src="lustrabotas.glb"></a-asset-item>
-  </a-assets>
+  
 
   <a-sky color="#87b8e8"></a-sky>
-  <a-entity light="type: hemisphere; color: #ffffff; groundColor: #8a96a8; intensity: 1.0"></a-entity>
-  <a-entity light="type: directional; color: #fff1dc; intensity: 1.0" position="-6 12 14"></a-entity>
+  <a-entity light="type: hemisphere; color: #ffffff; groundColor: #8a96a8; intensity: 0.5"></a-entity>
+  <a-entity light="type: directional; color: #fff1dc; intensity: 0.6" position="-6 12 14"></a-entity>
 
   <!-- Escena 3D (el GLB). Cambia position/scale para incrustarlo donde quieras -->
-  <a-entity id="ciudad" class="clickable" gltf-model="#modelo" position="0 0 0" scale="1 1 1" teleport-suelo></a-entity>
+  <a-entity id="ciudad" class="clickable" gltf-model="url(lustrabotas.glb)" position="0 0 0" scale="1 1 1" teleport-suelo></a-entity>
 
   <a-entity id="rig" position="0 0 8">
     <a-entity camera look-controls wasd-controls="acceleration: 45" position="0 1.6 0">
@@ -38,6 +38,13 @@
 </a-scene>
 
 <script>
+const est=document.getElementById('estado');
+const ciudad=document.getElementById('ciudad');
+ciudad.addEventListener('model-loaded',()=>{est.style.display='none';});
+ciudad.addEventListener('model-error',()=>{est.innerHTML='No se pudo cargar <b>lustrabotas.glb</b>.<br>Debe estar en la misma carpeta que este HTML.';});
+fetch('lustrabotas.glb',{method:'HEAD'}).then(r=>{
+  if(!r.ok) est.innerHTML='No se encontró <b>lustrabotas.glb</b> (error '+r.status+').<br>Súbelo a la misma carpeta que este HTML, con ese nombre exacto en minúsculas.';
+}).catch(()=>{});
 AFRAME.registerComponent('teleport-suelo',{
   init(){
     this.el.addEventListener('click',e=>{
